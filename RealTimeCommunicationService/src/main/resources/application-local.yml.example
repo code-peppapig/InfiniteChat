@@ -1,0 +1,14 @@
+# 本地私有配置模板（复制成 application-local.yml 后填写）
+#
+# Spring Boot 会自动加载 application-local.yml
+#（application.yml 里配了 spring.profiles.include: local）。
+#
+# 真实密码 / 密钥只放在 application-local.yml 或环境变量里，
+# 仓库里的 application.yml 只留 ${VAR:默认值} 占位符，不含任何真实凭据。
+# 环境变量优先级高于本文件，CI / 生产环境直接用环境变量注入即可。
+#
+#   cp application-local.yml.example application-local.yml
+
+spring:
+  redis:
+    password: 你的 Redis 密码

@@ -1,0 +1,35 @@
+# 本地私有配置模板（复制成 application-local.yml 后填写）
+#
+# Spring Boot 会自动加载 application-local.yml
+#（application.yml 里配了 spring.profiles.include: local）。
+#
+# 真实密码 / 密钥只放在 application-local.yml 或环境变量里，
+# 仓库里的 application.yml 只留 ${VAR:默认值} 占位符，不含任何真实凭据。
+# 环境变量优先级高于本文件，CI / 生产环境直接用环境变量注入即可。
+#
+#   cp application-local.yml.example application-local.yml
+
+spring:
+  datasource:
+    username: root
+    password: 你的 MySQL root 密码
+  redis:
+    password: 你的 Redis 密码
+
+# 邮箱验证码（不填则邮件功能关闭，接口会明确提示「邮件服务未配置」）
+mail:
+  enabled: false
+  # 发件邮箱 + SMTP 授权码（QQ 邮箱在「设置 → 账户 → 开启 SMTP」后生成）
+  username: ""
+  password: ""
+  from: ""
+
+minio:
+  # 预签名 URL 里会带这个 host，真机上传也必须能访问，所以不能用 localhost
+  url: http://你的局域网IP:9100
+  access-key: minioadmin
+  secret-key: minioadmin
+
+netty:
+  # 下发给前端的 WebSocket 地址（真机调试用局域网 IP，H5 用 localhost）
+  public-url: ws://你的局域网IP:9999/api/v1/netty

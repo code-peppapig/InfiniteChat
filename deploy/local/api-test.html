@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>InfiniteChat 接口手动测试台</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 24px 40px;
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: #f6f7f9; color: #1f2329; font-size: 14px;
+  }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  .sub { color: #8a9099; font-size: 12px; margin-bottom: 16px; }
+  .card {
+    background: #fff; border: 1px solid #e5e6eb; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 14px;
+  }
+  .card h2 { font-size: 14px; margin: 0 0 10px; color: #1f2329; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  label.f { color: #6b7280; font-size: 12px; }
+  input, select, textarea {
+    font-family: ui-monospace, Consolas, monospace; font-size: 13px;
+    padding: 6px 9px; border: 1px solid #dcdfe6; border-radius: 6px;
+    background: #fff; color: #1f2329; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: #2f6bff; }
+  input.w-sm { width: 120px; } input.w-md { width: 190px; } input.w-lg { width: 320px; }
+  textarea { width: 100%; min-height: 70px; resize: vertical; }
+  button {
+    font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+    border: 1px solid #dcdfe6; background: #fff; color: #1f2329;
+  }
+  button:hover { border-color: #2f6bff; color: #2f6bff; }
+  button.primary { background: #2f6bff; border-color: #2f6bff; color: #fff; }
+  button.primary:hover { opacity: .9; color: #fff; }
+  button.ghost { background: #f2f3f5; border-color: transparent; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .resp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #eef0f3; color: #6b7280; }
+  .badge.ok { background: #e7f7ee; color: #12894a; }
+  .badge.err { background: #fdecec; color: #c9403d; }
+  pre {
+    margin: 0; padding: 12px; background: #0f172a; color: #d6e2f5;
+    border-radius: 8px; font-size: 12.5px; line-height: 1.55;
+    max-height: 520px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  .hit { font-family: ui-monospace, Consolas, monospace; color: #6b7280; }
+  .tip { font-size: 12px; color: #8a9099; margin-top: 6px; line-height: 1.6; }
+  .sep { height: 1px; background: #f0f1f3; margin: 12px 0; }
+</style>
+</head>
+<body>
+
+<h1>InfiniteChat 接口手动测试台</h1>
+<div class="sub">所有请求都经网关 10010 转发；登录成功后 token / userId 会自动填好，后面的接口直接点就行。</div>
+
+<div class="card">
+  <div class="row">
+    <label class="f">网关地址</label>
+    <input id="base" class="w-lg" value="http://localhost:10010" />
+    <label class="f">Token</label>
+    <input id="token" class="w-lg" placeholder="登录后自动填充" />
+  </div>
+  <div class="row">
+    <label class="f">userId</label>
+    <input id="userId" class="w-lg" placeholder="登录后自动填充" />
+    <button class="ghost" onclick="clearAll()">清空本地缓存</button>
+  </div>
+</div>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <h2>① 认证（注册 / 登录）</h2>
+      <div class="row">
+        <label class="f">手机号</label>
+        <input id="phone" class="w-md" value="13800000003" />
+        <label class="f">密码</label>
+        <input id="pwd" class="w-md" value="123456" />
+      </div>
+      <div class="row">
+        <label class="f">验证码</label>
+        <input id="code" class="w-sm" placeholder="点左边按钮获取" />
+        <button onclick="sendSms()">1. 发验证码</button>
+        <button onclick="register()">2. 注册</button>
+      </div>
+      <div class="row">
+        <button class="primary" onclick="loginPwd()">3. 密码登录</button>
+        <button onclick="loginCode()">验证码登录</button>
+        <button onclick="logout()">退出登录</button>
+      </div>
+      <div class="tip">本地没接短信通道，验证码会直接返回在响应 data 里，也会打到 AuthenticationService 日志。</div>
+    </div>
+
+    <div class="card">
+      <h2>② 头像上传 / 文件</h2>
+      <div class="row">
+        <label class="f">文件名</label>
+        <input id="fileName" class="w-md" value="avatar-test.png" />
+        <button onclick="uploadUrl()">获取上传签名</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>③ 联系人</h2>
+      <div class="row">
+        <label class="f">目标手机号</label>
+        <input id="targetPhone" class="w-md" value="13800000002" />
+        <button onclick="searchUser()">搜索用户</button>
+      </div>
+      <div class="row">
+        <button onclick="friendList()">好友列表（预期 404）</button>
+        <button onclick="applyList()">好友申请列表</button>
+        <button onclick="balance()">查余额（预期 404）</button>
+      </div>
+      <div class="tip">后端 Controller 里只有「好友详情 /{userUuid}/friend/{friendUuid}」，没有列表接口，所以列表/余额是 404。</div>
+      <div class="row">
+        <label class="f">对方 userId</label>
+        <input id="receiveId" class="w-md" placeholder="搜索结果里的 userId" />
+        <button onclick="addFriend()">加好友</button>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>④ 发消息</h2>
+      <div class="row">
+        <label class="f">sessionId</label>
+        <input id="sessionId" class="w-md" placeholder="单聊填对方 userId 或用会话 id" />
+        <label class="f">类型</label>
+        <select id="sessionType">
+          <option value="1">1 单聊</option>
+          <option value="2">2 群聊</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="f">内容</label>
+        <input id="content" class="w-lg" value="hello" />
+        <button class="primary" onclick="sendMsg()">发送</button>
+      </div>
+      <div class="row">
+        <button onclick="offlineMsg()">拉离线消息</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⑤ 朋友圈</h2>
+      <div class="row">
+        <button onclick="momentList()">朋友圈列表（预期 404）</button>
+        <button onclick="momentNotice()">离线通知（预期 404）</button>
+      </div>
+      <div class="tip">这两个接口后端还没实现，返回 404 属于已知情况。</div>
+    </div>
+
+    <div class="card">
+      <h2>⑥ 自定义请求</h2>
+      <div class="row">
+        <select id="mMethod">
+          <option>GET</option><option>POST</option><option>PATCH</option><option>DELETE</option>
+        </select>
+        <input id="mPath" class="w-lg" value="/api/v1/user/uploadUrl?fileName=x.png" />
+        <button class="primary" onclick="customSend()">发送</button>
+      </div>
+      <textarea id="mBody" placeholder='需要 body 时填 JSON，例如 {"phone":"13800000003"}'></textarea>
+    </div>
+
+    <div class="card">
+      <div class="resp-head">
+        <h2 style="margin:0">响应</h2>
+        <span id="badge" class="badge">待请求</span>
+      </div>
+      <pre id="out">点左边的按钮开始测试…</pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+// ---------- 本地缓存 ----------
+const saved = JSON.parse(localStorage.getItem('ic_test') || '{}');
+$('base').value = saved.base || 'http://localhost:10010';
+$('token').value = saved.token || '';
+$('userId').value = saved.userId || '';
+['base', 'token', 'userId'].forEach((k) => {
+  $(k).addEventListener('change', () => {
+    localStorage.setItem('ic_test', JSON.stringify({
+      base: $('base').value, token: $('token').value, userId: $('userId').value,
+    }));
+  });
+});
+
+function clearAll() {
+  localStorage.removeItem('ic_test');
+  $('token').value = ''; $('userId').value = '';
+  show(0, '已清空 token / userId');
+}
+
+// ---------- 请求封装 ----------
+async function req(method, path, body) {
+  const url = $('base').value.replace(/\/$/, '') + path;
+  const headers = { 'Content-Type': 'application/json' };
+  const token = $('token').value.trim();
+  if (token) headers['Authorization'] = token;
+
+  showLoading(method + ' ' + path);
+  try {
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch (e) { data = text; }
+    show(res.status, data, method + ' ' + path);
+    return data;
+  } catch (err) {
+    show(0, String(err), method + ' ' + path);
+  }
+}
+
+function show(status, data, reqLine) {
+  const badge = $('badge');
+  badge.className = 'badge ' + (status >= 200 && status < 300 ? 'ok' : 'err');
+  badge.textContent = status ? 'HTTP ' + status : '请求失败';
+  const head = reqLine ? '// ' + reqLine + '\n' : '';
+  $('out').textContent = head + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+}
+
+function showLoading(line) {
+  $('badge').className = 'badge';
+  $('badge').textContent = '请求中…';
+  $('out').textContent = '// ' + line;
+}
+
+// ---------- 认证 ----------
+function phone() { return $('phone').value.trim(); }
+
+async function sendSms() {
+  const d = await req('POST', '/api/v1/user/noToken/sms', { phone: phone() });
+  if (d && d.data) $('code').value = d.data;   // 本地环境直接把验证码填进输入框
+}
+
+function register() {
+  return req('POST', '/api/v1/user/noToken/register', {
+    phone: phone(), password: $('pwd').value, code: $('code').value.trim(),
+  });
+}
+
+async function loginPwd() {
+  const d = await req('POST', '/api/v1/user/noToken/loginPwd', {
+    phone: phone(), password: $('pwd').value,
+  });
+  fillAuth(d);
+}
+
+async function loginCode() {
+  const d = await req('POST', '/api/v1/user/noToken/loginCode', {
+    phone: phone(), code: $('code').value.trim(),
+  });
+  fillAuth(d);
+}
+
+function fillAuth(d) {
+  if (d && d.code === 200 && d.data) {
+    $('token').value = d.data.token || '';
+    $('userId').value = d.data.userId || '';
+    localStorage.setItem('ic_test', JSON.stringify({
+      base: $('base').value, token: $('token').value, userId: $('userId').value,
+    }));
+  }
+}
+
+function logout() { return req('POST', '/api/v1/user/logout', {}); }
+
+// ---------- 上传 ----------
+function uploadUrl() {
+  return req('GET', '/api/v1/user/uploadUrl?fileName=' + encodeURIComponent($('fileName').value));
+}
+
+// ---------- 联系人 ----------
+function uid() { return $('userId').value.trim(); }
+
+function searchUser() {
+  return req('GET', '/api/v1/contact/' + uid() + '/user?phone=' + encodeURIComponent($('targetPhone').value));
+}
+function friendList() {
+  return req('GET', '/api/v1/contact/' + uid() + '/friend?pageNum=1&pagesize=200&key=');
+}
+function applyList() {
+  return req('GET', '/api/v1/contact/' + uid() + '/apply?pageNum=1&pagesize=200&key=');
+}
+function addFriend() {
+  return req('POST', '/api/v1/contact/' + uid() + '/friend/' + $('receiveId').value.trim(), { msg: '你好' });
+}
+function balance() { return req('GET', '/api/v1/contact/balance/' + uid()); }
+
+// ---------- 消息 ----------
+function sendMsg() {
+  return req('POST', '/api/v1/chat/session', {
+    sessionId: Number($('sessionId').value || 0),
+    sendUserId: Number(uid() || 0),
+    sessionType: Number($('sessionType').value),
+    type: 1,
+    receiveUserId: Number($('receiveId').value || 0),
+    body: { content: $('content').value, replyId: null },
+  });
+}
+function offlineMsg() {
+  return req('GET', '/api/v1/offline/message?userId=' + uid() + '&time=' + encodeURIComponent('1970-01-01 00:00:00'));
+}
+
+// ---------- 朋友圈 ----------
+function momentList() { return req('GET', '/api/v1/moment/list/' + uid()); }
+function momentNotice() { return req('GET', '/api/v1/moment/offline/notice/' + uid() + '?time=1970-01-01 00:00:00'); }
+
+// ---------- 自定义 ----------
+function customSend() {
+  const body = $('mBody').value.trim();
+  return req($('mMethod').value, $('mPath').value, body ? JSON.parse(body) : undefined);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+# ---------- Java / Maven ----------
+target/
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+
+# ---------- 前端 ----------
+node_modules/
+dist/
+dist-check/
+web-frontend/dev.log
+web-frontend/tmp-*.mjs
+web-frontend/shots/
+web-frontend/scripts/
+
+# ---------- 本地密钥（绝不入库）----------
+# 真实值放在各服务的 application-local.yml 和 deploy/local/.env 里
+.env
+.env.*
+!.env.example
+**/application-local.yml
+!**/application-local.yml.example
+deploy/local/.env
+!deploy/local/.env.example
+
+# ---------- 本地运行产物 ----------
+.workbuddy/
+.agents/
+deploy/local/logs/
+web-frontend/*.mjs
+
+# ---------- 日志与临时产物 ----------
+*.log
+logs/
+*.pid
+*.tmp
+tmp/
+tmp-*.mjs
+
+# ---------- IDE ----------
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# ---------- 本地中间件数据 ----------
+deploy/local/data/
+
+# ---------- 其它 ----------
+.DS_Store
+Thumbs.db
